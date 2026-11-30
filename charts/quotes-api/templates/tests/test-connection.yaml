@@ -1,0 +1,40 @@
+{{- if .Values.tests.enabled }}
+{{- $base := printf "http://%s:%v" (include "quotes-api.fullname" .) .Values.service.port }}
+# Reuses the application image: it already contains a dependency-free HTTP probe,
+# so `helm test` needs no extra image (busybox/curl) and keeps the same security profile.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "quotes-api.fullname" . }}-test-connection
+  labels:
+    {{- include "quotes-api.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    # Kept after success so `helm test --logs` can read the output; replaced on the next run.
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext:
+    {{- toYaml .Values.podSecurityContext | nindent 4 }}
+  containers:
+    - name: http-check
+      image: {{ include "quotes-api.image" . | quote }}
+      imagePullPolicy: {{ .Values.image.pullPolicy }}
+      command: ["/usr/bin/python3", "-m", "quotes_api.healthcheck"]
+      args:
+        - {{ printf "%s/healthz" $base | quote }}
+        - {{ printf "%s/readyz" $base | quote }}
+        - {{ printf "%s/api/v1/quotes/random" $base | quote }}
+      securityContext:
+        {{- toYaml .Values.securityContext | nindent 8 }}
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+{{- end }}

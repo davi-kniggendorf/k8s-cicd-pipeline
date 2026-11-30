@@ -1,0 +1,35 @@
+# Run the service locally without Kubernetes: `make compose-up` -> http://127.0.0.1:8001
+# Uses the same hardening as the Helm chart (read-only rootfs, no capabilities, non-root).
+name: k8s-cicd-pipeline
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-0.1.0-dev}
+        COMMIT: ${COMMIT:-dev}
+        BUILD_DATE: ${BUILD_DATE:-unknown}
+    image: ghcr.io/davi-kniggendorf/k8s-cicd-pipeline:${TAG:-dev}
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      APP_ENV: ${APP_ENV:-compose}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-8001}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    user: "65532:65532"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 256M
+    restart: unless-stopped

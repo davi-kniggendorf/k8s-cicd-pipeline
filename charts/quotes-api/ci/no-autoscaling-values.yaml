@@ -1,0 +1,12 @@
+# Fixed replica count without HPA; a single replica must not render a PDB.
+replicaCount: 1
+autoscaling:
+  enabled: false
+preStopSleepSeconds: 0
+probes:
+  startup:
+    enabled: false
+metrics:
+  scrapeAnnotations: false
+tests:
+  enabled: false

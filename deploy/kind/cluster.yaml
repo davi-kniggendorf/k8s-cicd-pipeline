@@ -1,0 +1,15 @@
+# Local multi-node cluster: 1 control plane + 2 workers, so topology spread and the
+# PodDisruptionBudget behave like they would on a real cluster.
+# The node image is pinned by digest in the Makefile / CI (KIND_NODE_IMAGE).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Service type NodePort 30080 -> http://127.0.0.1:8090 on the host.
+      - containerPort: 30080
+        hostPort: 8090
+        listenAddress: "127.0.0.1"
+        protocol: TCP
+  - role: worker
+  - role: worker

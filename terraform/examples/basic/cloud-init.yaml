@@ -1,0 +1,17 @@
+#cloud-config
+# Minimal hardening for a fresh Ubuntu droplet.
+package_update: true
+package_upgrade: true
+packages:
+  - unattended-upgrades
+  - fail2ban
+write_files:
+  - path: /etc/ssh/sshd_config.d/10-hardening.conf
+    permissions: "0644"
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+runcmd:
+  - systemctl enable --now fail2ban
+  - systemctl reload ssh

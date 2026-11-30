@@ -1,0 +1,21 @@
+{{- if and .Values.podDisruptionBudget.enabled (include "quotes-api.multiReplica" .) }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "quotes-api.fullname" . }}
+  labels:
+    {{- include "quotes-api.labels" . | nindent 4 }}
+spec:
+  {{- if not (kindIs "invalid" .Values.podDisruptionBudget.minAvailable) }}
+  minAvailable: {{ .Values.podDisruptionBudget.minAvailable }}
+  {{- else if not (kindIs "invalid" .Values.podDisruptionBudget.maxUnavailable) }}
+  maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
+  {{- else }}
+  {{- fail "podDisruptionBudget requires minAvailable or maxUnavailable" }}
+  {{- end }}
+  # Lets node drains evict pods that are already unhealthy instead of blocking on them.
+  unhealthyPodEvictionPolicy: AlwaysAllow
+  selector:
+    matchLabels:
+      {{- include "quotes-api.selectorLabels" . | nindent 6 }}
+{{- end }}

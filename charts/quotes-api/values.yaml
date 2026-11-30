@@ -1,0 +1,218 @@
+# Default values for quotes-api.
+# Every key is documented inline; the README contains a summary table.
+
+# -- Replicas when autoscaling is disabled. Ignored when `autoscaling.enabled=true`.
+replicaCount: 2
+
+image:
+  # -- Image repository.
+  repository: ghcr.io/davi-kniggendorf/k8s-cicd-pipeline
+  # -- Image tag. Defaults to the chart `appVersion` when empty.
+  tag: ""
+  # -- Image digest (`sha256:...`). When set it takes precedence over the tag.
+  digest: ""
+  # -- Image pull policy.
+  pullPolicy: IfNotPresent
+
+# -- Secrets used to pull from a private registry.
+imagePullSecrets: []
+# -- Override the chart name used in resource names.
+nameOverride: ""
+# -- Override the full resource name.
+fullnameOverride: ""
+
+serviceAccount:
+  # -- Create a dedicated ServiceAccount.
+  create: true
+  # -- Mount the API token. The app never talks to the Kubernetes API, so this stays off.
+  automount: false
+  # -- ServiceAccount annotations (e.g. workload identity bindings).
+  annotations: {}
+  # -- Name of the ServiceAccount. Generated from the fullname when empty.
+  name: ""
+
+# -- Extra pod annotations.
+podAnnotations: {}
+# -- Extra pod labels.
+podLabels: {}
+
+# Application settings, rendered as environment variables.
+config:
+  # -- Value of `APP_ENV`, exposed by `/version` and the `app_build_info` metric.
+  environment: production
+  # -- Log level (`debug`, `info`, `warning`, `error`).
+  logLevel: info
+  # -- Expose the synthetic CPU endpoint `/api/v1/work` (used by the autoscaling demo).
+  workEndpointEnabled: true
+  # -- Upper bound for `/api/v1/work?iterations=`.
+  workMaxIterations: 500000
+
+# -- Additional environment variables (list of `EnvVar` objects).
+extraEnv: []
+
+# -- Port the container listens on.
+containerPort: 8000
+
+# -- Pod-level security context. Matches the image's numeric non-root user (65532).
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+# -- Container-level security context (restricted Pod Security Standard compliant).
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+
+service:
+  # -- Service type (`ClusterIP`, `NodePort` or `LoadBalancer`).
+  type: ClusterIP
+  # -- Service port.
+  port: 80
+  # -- Fixed node port when `type=NodePort`. Leave empty to let Kubernetes allocate one.
+  nodePort: null
+  # -- Service annotations.
+  annotations: {}
+
+# -- Public URL of the service, only used to print access instructions in NOTES.txt.
+externalUrl: ""
+
+ingress:
+  # -- Create an Ingress. Disabled by default; bring your own ingress controller.
+  enabled: false
+  # -- IngressClass name (e.g. `nginx`, `traefik`).
+  className: ""
+  # -- Ingress annotations.
+  annotations: {}
+  # -- Host rules.
+  hosts:
+    - host: quotes.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  # -- TLS configuration (list of `IngressTLS` objects).
+  tls: []
+
+# -- CPU/memory requests and limits. Requests drive HPA utilisation, so keep them realistic.
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+probes:
+  startup:
+    # -- Enable the startup probe (protects slow starts from the liveness probe).
+    enabled: true
+    path: /healthz
+    periodSeconds: 2
+    timeoutSeconds: 2
+    failureThreshold: 30
+  liveness:
+    # -- Liveness endpoint: restarts the container if the process is wedged.
+    path: /healthz
+    periodSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  readiness:
+    # -- Readiness endpoint: removes the pod from Service endpoints while not ready.
+    path: /readyz
+    periodSeconds: 5
+    timeoutSeconds: 2
+    failureThreshold: 3
+
+autoscaling:
+  # -- Create a HorizontalPodAutoscaler (autoscaling/v2).
+  enabled: true
+  # -- Minimum replicas.
+  minReplicas: 2
+  # -- Maximum replicas.
+  maxReplicas: 6
+  # -- Target average CPU utilisation, as a percentage of the CPU request.
+  targetCPUUtilizationPercentage: 60
+  # -- Optional target average memory utilisation (percentage). Disabled when null.
+  targetMemoryUtilizationPercentage: null
+  # -- Scaling behaviour. Scale-down is tuned for demos; use 300s in production.
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+    scaleDown:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 30
+
+podDisruptionBudget:
+  # -- Create a PodDisruptionBudget (only rendered when more than one replica is guaranteed).
+  enabled: true
+  # -- Minimum available pods during voluntary disruptions.
+  minAvailable: 1
+  # -- Alternative to `minAvailable`. Set `minAvailable: null` to use it.
+  maxUnavailable: null
+
+# -- Deployment update strategy. Zero `maxUnavailable` keeps full capacity during rollouts.
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
+# -- Old ReplicaSets kept for `helm rollback` / `kubectl rollout undo`.
+revisionHistoryLimit: 5
+
+# -- Grace period for in-flight requests on shutdown.
+terminationGracePeriodSeconds: 30
+
+# -- preStop sleep (native `sleep` action, no shell needed) so endpoints are removed
+# before the process receives SIGTERM. Set to 0 to disable.
+preStopSleepSeconds: 5
+
+topologySpread:
+  # -- Spread replicas across nodes (soft constraint).
+  enabled: true
+  # -- Maximum allowed skew between nodes.
+  maxSkew: 1
+  # -- Topology key.
+  topologyKey: kubernetes.io/hostname
+  # -- `ScheduleAnyway` (soft) or `DoNotSchedule` (hard).
+  whenUnsatisfiable: ScheduleAnyway
+
+# -- Size limit of the writable `/tmp` emptyDir (the root filesystem is read-only).
+tmpVolumeSizeLimit: 32Mi
+
+metrics:
+  # -- Add `prometheus.io/*` scrape annotations to the pods.
+  scrapeAnnotations: true
+
+networkPolicy:
+  # -- Restrict ingress to the HTTP port from the listed peers.
+  enabled: false
+  # -- Allowed peers (`NetworkPolicyPeer` list). Empty means any pod in the namespace.
+  from: []
+
+tests:
+  # -- Render the `helm test` hook that calls the Service from inside the cluster.
+  enabled: true
+
+# -- Priority class for the pods.
+priorityClassName: ""
+# -- Node selector.
+nodeSelector: {}
+# -- Tolerations.
+tolerations: []
+# -- Affinity rules.
+affinity: {}

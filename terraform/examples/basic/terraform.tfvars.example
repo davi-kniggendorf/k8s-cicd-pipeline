@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars (gitignored) and adjust. The API token is NOT set here:
+# export DIGITALOCEAN_TOKEN=... in your shell or CI secret store instead.
+
+name        = "quotes-demo"
+environment = "Development"
+region      = "fra1"
+size        = "s-1vcpu-1gb"
+
+vpc_ip_range = "10.10.10.0/24"
+
+# SSH keys must already exist in the DigitalOcean account (Settings -> Security).
+ssh_key_names = ["workstation"]
+
+# Documentation range (RFC 5737); replace with your own public IP/32.
+ssh_allowed_cidrs = ["203.0.113.10/32"]

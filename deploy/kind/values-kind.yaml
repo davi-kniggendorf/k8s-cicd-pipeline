@@ -1,0 +1,14 @@
+# Overrides for the local kind cluster (and the ephemeral cluster used in CI).
+# The image tag is injected at deploy time: --set image.tag=<tag>.
+image:
+  pullPolicy: IfNotPresent
+
+config:
+  environment: kind
+
+service:
+  type: NodePort
+  nodePort: 30080
+
+# kind maps NodePort 30080 to this host address (deploy/kind/cluster.yaml).
+externalUrl: http://127.0.0.1:8090

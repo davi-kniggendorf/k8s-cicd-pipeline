@@ -1,0 +1,14 @@
+{
+  "name": "k8s-cicd-pipeline-screenshots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renders README screenshots (Swagger UI from the kind cluster and terminal captures) with Playwright.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.62.1"
+  }
+}

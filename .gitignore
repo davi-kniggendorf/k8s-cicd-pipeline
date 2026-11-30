@@ -1,0 +1,56 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Kubernetes
+.kube/
+kubeconfig
+*.kubeconfig
+kubeconfig*.yaml
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+# Lock files are committed for root configurations only, not for reusable modules.
+terraform/modules/**/.terraform.lock.hcl
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node (screenshot tooling)
+node_modules/
+
+# Local caches and generated artifacts
+.cache/
+.artifacts/
+trivy-results.sarif
+*.tar
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

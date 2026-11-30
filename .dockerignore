@@ -1,0 +1,6 @@
+# Allow-list: only what the image build actually needs is sent to the build context.
+*
+!app/requirements.txt
+!app/src/
+app/src/**/__pycache__
+app/src/**/*.pyc

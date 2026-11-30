@@ -1,0 +1,21 @@
+apiVersion: v2
+name: quotes-api
+description: Production-ready Helm chart for the Quotes API demo service.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/davi-kniggendorf/k8s-cicd-pipeline
+icon: https://raw.githubusercontent.com/davi-kniggendorf/k8s-cicd-pipeline/main/docs/icon.svg
+sources:
+  - https://github.com/davi-kniggendorf/k8s-cicd-pipeline
+keywords:
+  - fastapi
+  - python
+  - demo
+  - hpa
+maintainers:
+  - name: davi-kniggendorf
+    url: https://github.com/davi-kniggendorf
+annotations:
+  artifacthub.io/license: MIT
